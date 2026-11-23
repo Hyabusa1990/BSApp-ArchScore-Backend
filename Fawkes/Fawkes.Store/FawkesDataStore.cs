@@ -407,6 +407,7 @@ namespace Fawkes.Store
         {
             var targetAssignment = await context.TargetAssignments
                 .Include(ta => ta.Team)
+                .Include(ta => ta.Athletes)
                 .FirstOrDefaultAsync(ta => ta.FixtureId == fixtureId && ta.RoundNo == roundNo && ta.TargetNo == targetNo);
 
             if (targetAssignment == null)
@@ -425,6 +426,10 @@ namespace Fawkes.Store
                 TeamId = targetAssignment.TeamId,
                 Shots = targetAssignment.Shots,
                 Certainty = targetAssignment.Certainty ?? string.Empty,
+                Athletes = targetAssignment.Athletes
+                    .OrderBy(a => a.Position)
+                    .Select(a => new Athlete { No = a.No, Surname = a.Surname, FirstNames = a.FirstNames })
+                    .ToArray(),
                 ConfirmedSet01Score = targetAssignment.ConfirmedSet01Score,
                 ConfirmedSet02Score = targetAssignment.ConfirmedSet02Score,
                 ConfirmedSet03Score = targetAssignment.ConfirmedSet03Score,
@@ -461,10 +466,50 @@ namespace Fawkes.Store
 
         }
 
+        public async Task SaveAthletesAsync(int fixtureId, int roundNo, int targetNo, IEnumerable<Athlete> athletes)
+        {
+            var targetAssignment = await context.TargetAssignments
+                .Include(ta => ta.Athletes)
+                .FirstOrDefaultAsync(ta => ta.FixtureId == fixtureId && ta.RoundNo == roundNo && ta.TargetNo == targetNo);
+
+            if (targetAssignment == null)
+                throw new NotFoundException($"TargetAssignment not found for FixtureId={fixtureId}, RoundNo={roundNo}, TargetNo={targetNo}", "TARGET_NOT_FOUND");
+
+            // Rows are reused by position, so the unique (TargetAssignmentId, Position) index never sees two rows for one position.
+            var newAthletes = athletes.ToArray();
+            var existing = targetAssignment.Athletes.ToDictionary(a => a.Position);
+
+            for (var position = 1; position <= newAthletes.Length; position++)
+            {
+                var athlete = newAthletes[position - 1];
+                if (existing.Remove(position, out var row))
+                {
+                    row.No = athlete.No;
+                    row.Surname = athlete.Surname;
+                    row.FirstNames = athlete.FirstNames;
+                }
+                else
+                {
+                    targetAssignment.Athletes.Add(new FawkesDbContext.Athlete
+                    {
+                        Position = position,
+                        No = athlete.No,
+                        Surname = athlete.Surname,
+                        FirstNames = athlete.FirstNames
+                    });
+                }
+            }
+
+            context.Athletes.RemoveRange(existing.Values);
+
+            await context.SaveChangesAsync();
+        }
+
         public async Task<IEnumerable<TargetData>> GetTargetDataAsync(int fixtureId, int? roundNo = null, int? matchNo = null)
         {
             var query = context.TargetAssignments
                 .Include(ta => ta.Team)
+                .Include(ta => ta.Athletes)
                 .Where(ta => ta.FixtureId == fixtureId);
 
             if (roundNo != null)

@@ -86,9 +86,31 @@ namespace Fawkes.Api.Controllers
                     TargetNo = _.TargetNo,
                     TeamName = _.TeamName,
                     SetScores = _.Sets.Select(_ => _.IsConfirmed ? _.Score : null).ToArray(),
-                    TotalSetPoints = _.SetPoints
+                    TotalSetPoints = _.SetPoints,
+                    Athletes = AthleteData.From(_.Athletes)
                 }).ToArray()
             };
+        }
+
+
+        /// <summary>
+        /// Records the athletes shooting on a target in a round, replacing any athletes recorded before. The order of the athletes is kept.
+        /// </summary>
+        /// <param name="fixtureId">The id of the fixture.</param>
+        /// <param name="roundNo">The number of the round.</param>
+        /// <param name="targetNo">The number of the target.</param>
+        /// <param name="request">The athletes, at most three.</param>
+        [HttpPut("fixtures/{fixtureId}/rounds/{roundNo}/targets/{targetNo}/athletes")]
+        public async Task<ActionResult> UpdateAthletesAsync(int fixtureId, int roundNo, int targetNo, UpdateAthletesRequest request)
+        {
+            if (User?.Identity?.IsAuthenticated != true || string.IsNullOrEmpty(User.Identity.Name))
+            {
+                return Unauthorized();
+            }
+
+            await dosService.SetAthletesAsync(fixtureId, roundNo, targetNo, (request?.Athletes ?? []).Select(a => a.ToModel()), User.Identity.Name);
+
+            return NoContent();
         }
 
 
@@ -183,6 +205,19 @@ namespace Fawkes.Api.Controllers
             /// The set scores for the team on this target.
             /// </summary>
             public required int?[] SetScores { get; set; }
+
+            /// <summary>
+            /// The athletes shooting on this target in this round, in the order they were recorded. Empty until they are recorded.
+            /// </summary>
+            public AthleteData[] Athletes { get; set; } = [];
+        }
+
+        public class UpdateAthletesRequest
+        {
+            /// <summary>
+            /// The athletes shooting on the target, at most three. Their order is kept as sent. An empty list removes all athletes from the target.
+            /// </summary>
+            public required AthleteData[] Athletes { get; set; }
         }
 
         public class UpdateSetScoreRequest

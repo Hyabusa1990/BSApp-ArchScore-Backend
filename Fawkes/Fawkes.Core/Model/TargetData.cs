@@ -14,6 +14,7 @@ namespace Fawkes.Core.Model
 
         public string Shots { get; set; } = string.Empty;
         public string Certainty { get; set; } = string.Empty;
+        public IReadOnlyList<Athlete> Athletes { get; set; } = [];
         public int? ConfirmedSet01Score { get; set; }
         public int? ConfirmedSet02Score { get; set; }
         public int? ConfirmedSet03Score { get; set; }

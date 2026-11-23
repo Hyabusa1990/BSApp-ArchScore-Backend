@@ -81,6 +81,88 @@ namespace Fawkes.Core.Services
             Assert.That(logger.LatestRecord.Message, Does.Contain($"set {3} on target {2}, round {1} of fixture {FixtureId} to 54"));
         }
 
+        [Test]
+        public async Task SetAthletesRequiresWriteAccess()
+        {
+            dataStore.CheckReadAccessToFixtureAsync(FixtureId, User).Returns(true);
+
+            Assert.ThrowsAsync<AccessDeniedException>(() => dosService.SetAthletesAsync(FixtureId, 1, 2, [new Athlete { No = 1, Surname = "A" }], User));
+            await dataStore.DidNotReceiveWithAnyArgs().SaveAthletesAsync(default, default, default, default!);
+        }
+
+        [Test]
+        public async Task SetAthletesSavesThemInTheGivenOrder()
+        {
+            dataStore.CheckWriteAccessToFixtureAsync(FixtureId, User).Returns(true);
+            IEnumerable<Athlete>? saved = null;
+            await dataStore.SaveAthletesAsync(FixtureId, 1, 2, Arg.Do<IEnumerable<Athlete>>(a => saved = a.ToArray()));
+
+            await dosService.SetAthletesAsync(FixtureId, 1, 2,
+            [
+                new Athlete { No = 9, Surname = " Zander ", FirstNames = "Anna Maria" },
+                new Athlete { No = 2, Surname = "Abel", FirstNames = null! },
+                new Athlete { No = 5, Surname = "Mohr", FirstNames = "Cem" }
+            ], User);
+
+            Assert.That(saved!.Select(a => a.No), Is.EqualTo(new[] { 9, 2, 5 }));
+            Assert.That(saved!.Select(a => a.Surname), Is.EqualTo(new[] { "Zander", "Abel", "Mohr" }));
+            Assert.That(saved!.Select(a => a.FirstNames), Is.EqualTo(new[] { "Anna Maria", "", "Cem" }));
+            Assert.That(logger.LatestRecord.Level, Is.EqualTo(LogLevel.Information));
+        }
+
+        [Test]
+        public async Task SetAthletesWithEmptyListClearsThem()
+        {
+            dataStore.CheckWriteAccessToFixtureAsync(FixtureId, User).Returns(true);
+
+            await dosService.SetAthletesAsync(FixtureId, 1, 2, [], User);
+
+            await dataStore.Received(1).SaveAthletesAsync(FixtureId, 1, 2, Arg.Is<IEnumerable<Athlete>>(a => !a.Any()));
+        }
+
+        [Test]
+        public async Task SetAthletesRejectsMoreThanThree()
+        {
+            dataStore.CheckWriteAccessToFixtureAsync(FixtureId, User).Returns(true);
+            var athletes = Enumerable.Range(1, 4).Select(i => new Athlete { No = i, Surname = $"S{i}" }).ToArray();
+
+            var exception = Assert.ThrowsAsync<InvalidRequestException>(() => dosService.SetAthletesAsync(FixtureId, 1, 2, athletes, User));
+
+            Assert.That(exception!.Code, Is.EqualTo("TOO_MANY_ATHLETES"));
+            await dataStore.DidNotReceiveWithAnyArgs().SaveAthletesAsync(default, default, default, default!);
+        }
+
+        [TestCase("")]
+        [TestCase("  ")]
+        [TestCase(null)]
+        public async Task SetAthletesRequiresSurname(string? surname)
+        {
+            dataStore.CheckWriteAccessToFixtureAsync(FixtureId, User).Returns(true);
+
+            var exception = Assert.ThrowsAsync<InvalidRequestException>(() => dosService.SetAthletesAsync(FixtureId, 1, 2, [new Athlete { No = 1, Surname = surname! }], User));
+
+            Assert.That(exception!.Code, Is.EqualTo("INVALID_ATHLETE"));
+            await dataStore.DidNotReceiveWithAnyArgs().SaveAthletesAsync(default, default, default, default!);
+        }
+
+        [Test]
+        public async Task GetRoundMatchesIncludesAthletes()
+        {
+            dataStore.CheckReadAccessToFixtureAsync(FixtureId, User).Returns(true);
+            dataStore.GetFixtureAsync(FixtureId).Returns(new Fixture() { Id = FixtureId, RuleSetKey = RuleSetKeys.Default });
+            dataStore.GetRoundCountAsync(FixtureId).Returns(1);
+            dataStore.GetTargetDataAsync(FixtureId, (int?)1, null).Returns(new[]
+            {
+                new TargetData() { RoundNo = 1, TargetNo = 1, TeamName = "A", Athletes = [new Athlete { No = 4, Surname = "Zander" }, new Athlete { No = 1, Surname = "Abel" }] },
+                new TargetData() { RoundNo = 1, TargetNo = 2, TeamName = "B" }
+            });
+
+            var match = (await dosService.GetRoundMatchesAsync(FixtureId, 1, User)).Single();
+
+            Assert.That(match.Scoresheets.First(s => s.TargetNo == 1).Athletes.Select(a => a.Surname), Is.EqualTo(new[] { "Zander", "Abel" }));
+            Assert.That(match.Scoresheets.First(s => s.TargetNo == 2).Athletes, Is.Empty);
+        }
+
         [TestCase(0)]
         [TestCase(4)]
         [TestCase(-1)]

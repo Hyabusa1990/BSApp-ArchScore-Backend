@@ -305,6 +305,61 @@ namespace Fawkes.Api
         }
 
         [Test]
+        public async Task UpdateAthletesIs204AndKeepsOrder()
+        {
+            Authenticate();
+            Athlete[]? received = null;
+            await dosService.SetAthletesAsync(1, 1, 2, Arg.Do<IEnumerable<Athlete>>(a => received = a.ToArray()), User);
+
+            var response = await client.PutAsJsonAsync("/fixtures/1/rounds/1/targets/2/athletes", new
+            {
+                athletes = new[]
+                {
+                    new { no = 12, surname = "Zander", firstNames = "Anna Maria" },
+                    new { no = 3, surname = "Abel", firstNames = "Ben" },
+                    new { no = 7, surname = "Mohr", firstNames = "Cem" }
+                }
+            });
+
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+            Assert.That(received!.Select(a => a.No), Is.EqualTo(new[] { 12, 3, 7 }));
+            Assert.That(received!.Select(a => a.Surname), Is.EqualTo(new[] { "Zander", "Abel", "Mohr" }));
+            Assert.That(received![0].FirstNames, Is.EqualTo("Anna Maria"));
+        }
+
+        [Test]
+        public async Task UpdateAthletesWithTooManyIs400()
+        {
+            Authenticate();
+            dosService.SetAthletesAsync(1, 1, 2, Arg.Any<IEnumerable<Athlete>>(), User)
+                .ThrowsAsync(new InvalidRequestException("At most 3 athletes.", "TOO_MANY_ATHLETES"));
+
+            var response = await client.PutAsJsonAsync("/fixtures/1/rounds/1/targets/2/athletes", new
+            {
+                athletes = Enumerable.Range(1, 4).Select(i => new { no = i, surname = $"S{i}" }).ToArray()
+            });
+
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That((await ReadProblemAsync(response)).GetProperty("code").GetString(), Is.EqualTo("TOO_MANY_ATHLETES"));
+        }
+
+        [Test]
+        public async Task GetRoundIncludesAthletes()
+        {
+            Authenticate();
+            var scoresheet = new Scoresheet(5, 6, 0) { TargetNo = 1, TeamName = "A", Athletes = [new Athlete { No = 4, Surname = "Zander", FirstNames = "Anna" }] };
+            dosService.GetRoundMatchesAsync(1, 1, User).Returns(new[] { new Match { Scoresheets = [scoresheet] } });
+
+            var response = await client.GetAsync("/fixtures/1/rounds/1");
+
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            var athlete = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("targets")[0].GetProperty("athletes")[0];
+            Assert.That(athlete.GetProperty("no").GetInt32(), Is.EqualTo(4));
+            Assert.That(athlete.GetProperty("surname").GetString(), Is.EqualTo("Zander"));
+            Assert.That(athlete.GetProperty("firstNames").GetString(), Is.EqualTo("Anna"));
+        }
+
+        [Test]
         public async Task UpdateSetScoreIs204()
         {
             Authenticate();

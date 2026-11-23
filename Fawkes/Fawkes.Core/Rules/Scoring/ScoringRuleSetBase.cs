@@ -33,7 +33,8 @@ namespace Fawkes.Core.Rules.Scoring
                 RoundNo = target.RoundNo,
                 TargetNo = target.TargetNo,
                 TeamName = target.TeamName,
-                TeamId = target.TeamId
+                TeamId = target.TeamId,
+                Athletes = target.Athletes ?? []
             };
             var shots = (target.Shots ?? string.Empty).ToArray();
             var certainty = (target.Certainty ?? string.Empty).ToArray();

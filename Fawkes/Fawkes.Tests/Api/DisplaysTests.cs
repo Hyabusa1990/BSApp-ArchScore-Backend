@@ -122,7 +122,8 @@ namespace Fawkes.Api
             {
                 new TargetData() { RoundNo = 1, TargetNo = 3, TeamName = "C", Shots = "999" },
                 new TargetData() { RoundNo = 1, TargetNo = 4, TeamName = "D", Shots = "888" },
-                new TargetData() { RoundNo = 1, TargetNo = 1, TeamName = "A", Shots = "++++++", ConfirmedSet01Score = 60 },
+                new TargetData() { RoundNo = 1, TargetNo = 1, TeamName = "A", Shots = "++++++", ConfirmedSet01Score = 60,
+                    Athletes = [new Athlete { No = 7, Surname = "Zander", FirstNames = "Anna Maria" }, new Athlete { No = 3, Surname = "Abel", FirstNames = "Ben" }, new Athlete { No = 5, Surname = "Mohr", FirstNames = "Cem" }] },
                 new TargetData() { RoundNo = 1, TargetNo = 2, TeamName = "B", Shots = "999999", ConfirmedSet01Score = 54 }
             });
 
@@ -137,6 +138,13 @@ namespace Fawkes.Api
             var match1 = matches[0].GetProperty("targets").EnumerateArray().ToList();
             Assert.That(match1.Select(t => t.GetProperty("teamName").GetString()), Is.EqualTo(new[] { "A", "B" }));
             Assert.That(match1.Select(t => t.GetProperty("setPoints").GetInt32()), Is.EqualTo(new[] { 2, 0 }));
+
+            // Athletes keep the order they were recorded in, not sorted by number or name.
+            var athletes = match1[0].GetProperty("athletes").EnumerateArray().ToList();
+            Assert.That(athletes.Select(a => a.GetProperty("no").GetInt32()), Is.EqualTo(new[] { 7, 3, 5 }));
+            Assert.That(athletes.Select(a => a.GetProperty("surname").GetString()), Is.EqualTo(new[] { "Zander", "Abel", "Mohr" }));
+            Assert.That(athletes[0].GetProperty("firstNames").GetString(), Is.EqualTo("Anna Maria"));
+            Assert.That(match1[1].GetProperty("athletes").GetArrayLength(), Is.EqualTo(0));
 
             var match2 = matches[1].GetProperty("targets").EnumerateArray().ToList();
             Assert.That(match2.Select(t => t.GetProperty("shots").GetString()), Is.EqualTo(new[] { "999", "888" }));

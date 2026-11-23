@@ -21,6 +21,8 @@ namespace Fawkes.Store
 
         public DbSet<Team> Teams { get; set; }
 
+        public DbSet<Athlete> Athletes { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -51,6 +53,15 @@ namespace Fawkes.Store
                 .HasMany<TargetAssignment>()
                 .WithOne(_ => _.Team)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<TargetAssignment>()
+                .HasMany(_ => _.Athletes)
+                .WithOne(_ => _.TargetAssignment)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Athlete>()
+                .HasIndex(_ => new { _.TargetAssignmentId, _.Position })
+                .IsUnique();
 
 
 
@@ -134,6 +145,8 @@ namespace Fawkes.Store
             public Fixture Fixture { get; set; }
             public Team Team { get; set; }
 
+            public List<Athlete> Athletes { get; set; } = [];
+
 
             public void SetConfirmedScore(int setNo, int? score)
             {
@@ -142,6 +155,22 @@ namespace Fawkes.Store
 
                 setScoreProps[setNo-1].SetValue(this, score);
             }
+        }
+
+
+        public class Athlete
+        {
+            public int Id { get; set; }
+            public int TargetAssignmentId { get; set; }
+
+            // 1-based position on the target; keeps the order in which the athletes were entered.
+            public int Position { get; set; }
+
+            public int No { get; set; }
+            public required string Surname { get; set; }
+            public required string FirstNames { get; set; }
+
+            public TargetAssignment TargetAssignment { get; set; }
         }
 
 

@@ -10,6 +10,9 @@ namespace Fawkes.Core.Services
     {
         Task<IEnumerable<Match>> GetRoundMatchesAsync(int fixtureId, int roundNo, string userName);
         Task SetConfirmedSetScore(int fixtureId, int roundNo, int targetNo, int setNo, int? score, string userName);
+
+        /// <summary>Replaces the athletes on a target in a round. Their order is kept; an empty list clears them.</summary>
+        Task SetAthletesAsync(int fixtureId, int roundNo, int targetNo, IEnumerable<Athlete> athletes, string userName);
     }
 
     public class DosService(IFawkesDataStore dataStore, IRuleSetFactory ruleSetFactory, ILogger<DosService> logger) : IDosService
@@ -56,6 +59,31 @@ namespace Fawkes.Core.Services
             logger.LogInformation("User {UserName} set the confirmed score of set {SetNo} on target {TargetNo}, round {RoundNo} of fixture {FixtureId} to {Score}",
                 userName, setNo, targetNo, roundNo, fixtureId, score);
 
+        }
+
+        public async Task SetAthletesAsync(int fixtureId, int roundNo, int targetNo, IEnumerable<Athlete> athletes, string userName)
+        {
+            await dataStore.EnsureWriteAccessAsync(fixtureId, userName);
+
+            var list = (athletes ?? []).ToArray();
+
+            if (list.Length > Athlete.MaxPerTarget)
+                throw new InvalidRequestException($"At most {Athlete.MaxPerTarget} athletes can be recorded for a target (got {list.Length}).", "TOO_MANY_ATHLETES");
+
+            if (list.Any(a => a == null || string.IsNullOrWhiteSpace(a.Surname)))
+                throw new InvalidRequestException("Every athlete needs a surname.", "INVALID_ATHLETE");
+
+            var normalised = list.Select(a => new Athlete
+            {
+                No = a.No,
+                Surname = a.Surname.Trim(),
+                FirstNames = (a.FirstNames ?? string.Empty).Trim()
+            }).ToArray();
+
+            await dataStore.SaveAthletesAsync(fixtureId, roundNo, targetNo, normalised);
+
+            logger.LogInformation("User {UserName} recorded {AthleteCount} athletes on target {TargetNo}, round {RoundNo} of fixture {FixtureId}",
+                userName, normalised.Length, targetNo, roundNo, fixtureId);
         }
 
     }

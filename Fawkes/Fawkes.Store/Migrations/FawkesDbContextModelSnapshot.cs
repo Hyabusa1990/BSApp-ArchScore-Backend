@@ -23,6 +23,39 @@ namespace Fawkes.Store.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Fawkes.Store.FawkesDbContext+Athlete", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FirstNames")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("No")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Surname")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("TargetAssignmentId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TargetAssignmentId", "Position")
+                        .IsUnique();
+
+                    b.ToTable("Athletes", "Core");
+                });
+
             modelBuilder.Entity("Fawkes.Store.FawkesDbContext+Device", b =>
                 {
                     b.Property<int>("Id")
@@ -226,6 +259,17 @@ namespace Fawkes.Store.Migrations
                     b.ToTable("Teams", "Core");
                 });
 
+            modelBuilder.Entity("Fawkes.Store.FawkesDbContext+Athlete", b =>
+                {
+                    b.HasOne("Fawkes.Store.FawkesDbContext+TargetAssignment", "TargetAssignment")
+                        .WithMany("Athletes")
+                        .HasForeignKey("TargetAssignmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("TargetAssignment");
+                });
+
             modelBuilder.Entity("Fawkes.Store.FawkesDbContext+Device", b =>
                 {
                     b.HasOne("Fawkes.Store.FawkesDbContext+Fixture", "Fixture")
@@ -275,6 +319,11 @@ namespace Fawkes.Store.Migrations
                         .IsRequired();
 
                     b.Navigation("Fixture");
+                });
+
+            modelBuilder.Entity("Fawkes.Store.FawkesDbContext+TargetAssignment", b =>
+                {
+                    b.Navigation("Athletes");
                 });
 #pragma warning restore 612, 618
         }

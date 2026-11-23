@@ -30,6 +30,7 @@ namespace Fawkes.Core.Abstractions
         Task<TargetData> GetTargetDataAsync(int fixtureId, int roundNo, int targetNo);
         Task SaveShotsAsync(int fixtureId, int currentRoundNo, int targetNo, string shots, string certainty);
         Task SaveConfirmedSetScoreAsync(int fixtureId, int currentRoundNo, int targetNo, int currentSetNo, int? score);
+        Task SaveAthletesAsync(int fixtureId, int roundNo, int targetNo, IEnumerable<Athlete> athletes);
         Task<IEnumerable<TargetData>> GetTargetDataAsync(int fixtureId, int? roundNo = null, int? matchNo = null);
         Task<LeagueTable> GetInitialLeagueTableAsync(int fixtureId);
         Task<LeagueTable> GetLeagueTableAsync(int fixtureId);

@@ -118,6 +118,7 @@ namespace Fawkes.Api.Controllers
                 SetScores = t.SetScores,
                 Shots = t.Shots,
                 Certainty = t.Certainty,
+                Athletes = AthleteData.From(t.Athletes),
                 CurrentSetScore = t.CurrentSetScore,
                 CurrentSetConfirmed = t.IsConfirmed,
                 SetPoints = t.SetPoints
@@ -231,6 +232,11 @@ namespace Fawkes.Api.Controllers
             /// Certainty of each shot in Shots, one character per shot at the same position: "*" marks a shot the spotter marked as uncertain, a blank a certain one. Always as long as Shots.
             /// </summary>
             public string? Certainty { get; set; }
+
+            /// <summary>
+            /// The athletes shooting on this target in the current round, in the order they were recorded. Empty until they are recorded.
+            /// </summary>
+            public AthleteData[] Athletes { get; set; } = [];
 
             /// <summary>
             /// The current set score of the team in the match. This is the total score obtained by the team in the current set.

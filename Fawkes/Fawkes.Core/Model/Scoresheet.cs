@@ -12,6 +12,7 @@ namespace Fawkes.Core.Model
         public int TargetNo { get; set; }
         public int TeamId { get; set; }
         public string TeamName { get; set; }
+        public IReadOnlyList<Athlete> Athletes { get; set; } = [];
 
         public int SetPoints { get; set; }
         public int? MatchPoints { get; set; }
