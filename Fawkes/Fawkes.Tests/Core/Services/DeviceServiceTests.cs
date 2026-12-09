@@ -138,7 +138,24 @@ namespace Fawkes.Core.Services
             Assert.That(result.DisplayType, Is.EqualTo(DisplayType.Match));
             Assert.That(result.DisplayTheme, Is.EqualTo(DisplayTheme.Light));
             Assert.That(result.MatchNo, Is.EqualTo(3));
+            Assert.That(result.OverviewLayout, Is.EqualTo(OverviewLayout.TwoToOne));
             await dataStore.Received(1).UpdateDeviceAsync(device);
+        }
+
+        [TestCase(OverviewLayout.TwoToOne)]
+        [TestCase(OverviewLayout.OneToOne)]
+        [TestCase(OverviewLayout.OneToTwo)]
+        public async Task UpdateDeviceStoresOverviewLayout(OverviewLayout layout)
+        {
+            var device = new Device() { Id = 7, Code = "777777", FixtureId = FixtureId, OverviewLayout = OverviewLayout.OneToTwo };
+            dataStore.CheckWriteAccessToFixtureAsync(FixtureId, User).Returns(true);
+            dataStore.GetDeviceByIdAsync(7).Returns(device);
+
+            var result = await deviceService.UpdateDeviceAsync(FixtureId, 7, User, DisplayType.Overview, DisplayTheme.Dark, null, layout);
+
+            Assert.That(result.DisplayType, Is.EqualTo(DisplayType.Overview));
+            Assert.That(result.OverviewLayout, Is.EqualTo(layout));
+            await dataStore.Received(1).UpdateDeviceAsync(Arg.Is<Device>(d => d.OverviewLayout == layout));
         }
 
         [Test]

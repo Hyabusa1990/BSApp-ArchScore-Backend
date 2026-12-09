@@ -98,6 +98,7 @@ namespace Fawkes.Api.Controllers
             if (displayData is OverviewDisplayData overviewDisplayData)
             {
                 result.DisplayType = DisplayType.Overview;
+                result.OverviewLayout = overviewDisplayData.Layout.ToResponse();
                 result.LeagueTablePositions = ConvertPositions(overviewDisplayData.Positions);
                 result.Matches = overviewDisplayData.Matches.Select(m => new MatchDisplayDataResponse()
                 {
@@ -187,6 +188,11 @@ namespace Fawkes.Api.Controllers
             public required DisplayType DisplayType { get; set; }
 
             public required DisplayTheme DisplayTheme { get; set; } = DisplayTheme.Light;
+
+            /// <summary>
+            /// How the screen is split between the league table and the matches. Only set for the Overview display type.
+            /// </summary>
+            public OverviewLayout? OverviewLayout { get; set; }
 
             /// <summary>
             /// 

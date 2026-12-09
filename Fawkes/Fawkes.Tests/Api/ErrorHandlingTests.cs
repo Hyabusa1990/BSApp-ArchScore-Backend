@@ -249,7 +249,49 @@ namespace Fawkes.Api
             var response = await client.PutAsJsonAsync("/fixtures/1/devices/7", new { displayType = "Overview", displayTheme = "Dark" });
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
-            Assert.That((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("displayType").GetString(), Is.EqualTo("Overview"));
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.That(body.GetProperty("displayType").GetString(), Is.EqualTo("Overview"));
+            // Omitted in the request, so the default layout is stored and returned.
+            Assert.That(body.GetProperty("overviewLayout").GetString(), Is.EqualTo("TwoToOne"));
+        }
+
+        [TestCase("OneToOne", Core.Model.OverviewLayout.OneToOne)]
+        [TestCase("OneToTwo", Core.Model.OverviewLayout.OneToTwo)]
+        [TestCase("TwoToOne", Core.Model.OverviewLayout.TwoToOne)]
+        public async Task OverviewLayoutCanBeSetAndReadBack(string layout, Core.Model.OverviewLayout expected)
+        {
+            Authenticate();
+            deviceService.UpdateDeviceAsync(1, 7, User, Core.Model.DisplayType.Overview, Core.Model.DisplayTheme.Dark, null, expected)
+                .Returns(new Device() { Id = 7, Code = "777777", DisplayType = Core.Model.DisplayType.Overview, DisplayTheme = Core.Model.DisplayTheme.Dark, OverviewLayout = expected });
+
+            var response = await client.PutAsJsonAsync("/fixtures/1/devices/7", new { displayType = "Overview", displayTheme = "Dark", overviewLayout = layout });
+
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
+            Assert.That((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("overviewLayout").GetString(), Is.EqualTo(layout));
+            await deviceService.Received(1).UpdateDeviceAsync(1, 7, User, Core.Model.DisplayType.Overview, Core.Model.DisplayTheme.Dark, null, expected);
+        }
+
+        [Test]
+        public async Task UnknownOverviewLayoutNumberIs400()
+        {
+            Authenticate();
+
+            var response = await client.PutAsJsonAsync("/fixtures/1/devices/7", new { displayType = "Overview", displayTheme = "Dark", overviewLayout = 99 });
+
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That((await ReadProblemAsync(response)).GetProperty("code").GetString(), Is.EqualTo("INVALID_OVERVIEW_LAYOUT"));
+            await deviceService.DidNotReceiveWithAnyArgs().UpdateDeviceAsync(default, default, default!, default, default, default, default);
+        }
+
+        [Test]
+        public async Task UnknownOverviewLayoutNameIs400()
+        {
+            Authenticate();
+
+            var response = await client.PutAsJsonAsync("/fixtures/1/devices/7", new { displayType = "Overview", displayTheme = "Dark", overviewLayout = "ThreeToOne" });
+
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            await deviceService.DidNotReceiveWithAnyArgs().UpdateDeviceAsync(default, default, default!, default, default, default, default);
         }
 
         // --- Success codes -----------------------------------------------------------------------

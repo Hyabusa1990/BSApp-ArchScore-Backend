@@ -52,14 +52,15 @@ namespace Fawkes.Api
             factory.Dispose();
         }
 
-        private void SetupDevice(DisplayType displayType, int currentRoundNo)
+        private void SetupDevice(DisplayType displayType, int currentRoundNo, OverviewLayout overviewLayout = OverviewLayout.TwoToOne)
         {
             dataStore.GetDeviceByCodeAsync(DeviceCode).Returns(new Device()
             {
                 Code = DeviceCode,
                 FixtureId = FixtureId,
                 DisplayType = displayType,
-                DisplayTheme = DisplayTheme.Dark
+                DisplayTheme = DisplayTheme.Dark,
+                OverviewLayout = overviewLayout
             });
             dataStore.GetFixtureAsync(FixtureId).Returns(new Fixture() { Id = FixtureId, CurrentRoundNo = currentRoundNo, RuleSetKey = RuleSetKeys.Default });
         }
@@ -166,6 +167,33 @@ namespace Fawkes.Api
             Assert.That(data.GetProperty("displayType").GetString(), Is.EqualTo("Overview"));
             Assert.That(data.GetProperty("leagueTablePositions").GetArrayLength(), Is.EqualTo(1));
             Assert.That(data.GetProperty("matches").GetArrayLength(), Is.EqualTo(0));
+            Assert.That(data.GetProperty("overviewLayout").GetString(), Is.EqualTo("TwoToOne"));
+        }
+
+        [TestCase(OverviewLayout.TwoToOne, "TwoToOne")]
+        [TestCase(OverviewLayout.OneToOne, "OneToOne")]
+        [TestCase(OverviewLayout.OneToTwo, "OneToTwo")]
+        public async Task OverviewReturnsTheDeviceLayout(OverviewLayout layout, string expected)
+        {
+            SetupDevice(DisplayType.Overview, currentRoundNo: 0, overviewLayout: layout);
+            dataStore.GetLeagueTableAsync(FixtureId).Returns(new LeagueTable());
+            dataStore.GetTargetDataAsync(FixtureId, (int?)0, null).Returns(Array.Empty<TargetData>());
+
+            var data = await GetDisplayDataAsync();
+
+            Assert.That(data.GetProperty("overviewLayout").GetString(), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public async Task OtherDisplayTypesHaveNoOverviewLayout()
+        {
+            // The device keeps its layout when it is switched to another type, but only Overview reports it.
+            SetupDevice(DisplayType.Table, currentRoundNo: 0, overviewLayout: OverviewLayout.OneToTwo);
+            dataStore.GetLeagueTableAsync(FixtureId).Returns(new LeagueTable());
+
+            var data = await GetDisplayDataAsync();
+
+            Assert.That(data.TryGetProperty("overviewLayout", out var layout) && layout.ValueKind != JsonValueKind.Null, Is.False);
         }
     }
 }

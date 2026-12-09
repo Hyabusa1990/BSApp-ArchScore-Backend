@@ -80,6 +80,9 @@ namespace Fawkes.Store.Migrations
                     b.Property<int?>("MatchNo")
                         .HasColumnType("integer");
 
+                    b.Property<int>("OverviewLayout")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("FixtureId");

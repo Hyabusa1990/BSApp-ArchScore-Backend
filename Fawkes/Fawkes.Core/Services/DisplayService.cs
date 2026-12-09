@@ -103,7 +103,8 @@ namespace Fawkes.Core.Services
                 {
                     Theme = device.DisplayTheme,
                     Positions = table.Positions,
-                    Matches = matches
+                    Matches = matches,
+                    Layout = device.OverviewLayout
                 };
             }
 

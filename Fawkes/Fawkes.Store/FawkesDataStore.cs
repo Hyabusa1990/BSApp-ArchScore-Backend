@@ -161,7 +161,29 @@ namespace Fawkes.Store
                 FawkesDbContext.DisplayTheme.Light => DisplayTheme.Light,
                 _ => throw new ArgumentOutOfRangeException(nameof(displayTheme), $"Not expected display theme value: {displayTheme}")
             };
-    
+
+        }
+
+        private static OverviewLayout ConvertOverviewLayout(FawkesDbContext.OverviewLayout overviewLayout)
+        {
+            return overviewLayout switch
+            {
+                FawkesDbContext.OverviewLayout.TwoToOne => OverviewLayout.TwoToOne,
+                FawkesDbContext.OverviewLayout.OneToOne => OverviewLayout.OneToOne,
+                FawkesDbContext.OverviewLayout.OneToTwo => OverviewLayout.OneToTwo,
+                _ => throw new ArgumentOutOfRangeException(nameof(overviewLayout), $"Not expected overview layout value: {overviewLayout}")
+            };
+        }
+
+        private static FawkesDbContext.OverviewLayout ConvertOverviewLayout(OverviewLayout overviewLayout)
+        {
+            return overviewLayout switch
+            {
+                OverviewLayout.TwoToOne => FawkesDbContext.OverviewLayout.TwoToOne,
+                OverviewLayout.OneToOne => FawkesDbContext.OverviewLayout.OneToOne,
+                OverviewLayout.OneToTwo => FawkesDbContext.OverviewLayout.OneToTwo,
+                _ => throw new ArgumentOutOfRangeException(nameof(overviewLayout), $"Not expected overview layout value: {overviewLayout}")
+            };
         }
 
         private DisplayType ConvertDisplayType(FawkesDbContext.DisplayType displayType)
@@ -296,7 +318,8 @@ namespace Fawkes.Store
                 Code = d.Code,
                 DisplayType = ConvertDisplayType(d.DisplayType),
                 DisplayTheme = ConvertDisplayTheme(d.DisplayTheme),
-                MatchNo = d.MatchNo
+                MatchNo = d.MatchNo,
+                OverviewLayout = ConvertOverviewLayout(d.OverviewLayout)
             };
         }
 
@@ -323,6 +346,7 @@ namespace Fawkes.Store
             existingDevice.DisplayType = ConvertDisplayType(device.DisplayType);
             existingDevice.DisplayTheme = ConvertDisplayTheme(device.DisplayTheme);
             existingDevice.MatchNo = device.MatchNo;
+            existingDevice.OverviewLayout = ConvertOverviewLayout(device.OverviewLayout);
 
             await context.SaveChangesAsync();
         }

@@ -99,6 +99,7 @@ namespace Fawkes.Store
             public DisplayType DisplayType { get; set; }
             public DisplayTheme DisplayTheme { get; set; }
             public int? MatchNo { get; set; }
+            public OverviewLayout OverviewLayout { get; set; } = OverviewLayout.TwoToOne;
             public Fixture? Fixture { get; set; }
         }
 
@@ -221,6 +222,14 @@ namespace Fawkes.Store
             Dark = 0,
             Light = 1
 
+        }
+
+        // Stored as int; TwoToOne is 0 so devices from before the layout existed keep the default.
+        public enum OverviewLayout
+        {
+            TwoToOne = 0,
+            OneToOne = 1,
+            OneToTwo = 2
         }
 
 

@@ -59,8 +59,8 @@ namespace Fawkes.Api.Controllers
                 DisplayType = ConvertDisplayType(device.DisplayType),
                 DisplayTheme = ConvertDisplayTheme(device.DisplayTheme),
                 DeviceCode = device.Code,
-                MatchNo = device.MatchNo
-
+                MatchNo = device.MatchNo,
+                OverviewLayout = device.OverviewLayout.ToResponse()
             };
         }
 
@@ -144,7 +144,7 @@ namespace Fawkes.Api.Controllers
             {
                 return Unauthorized();
             }
-            var updatedDevice = await deviceService.UpdateDeviceAsync(fixtureId, deviceId, User.Identity.Name, ConvertDisplayType(request.DisplayType), ConvertDisplayTheme(request.DisplayTheme), request.MatchNo);
+            var updatedDevice = await deviceService.UpdateDeviceAsync(fixtureId, deviceId, User.Identity.Name, ConvertDisplayType(request.DisplayType), ConvertDisplayTheme(request.DisplayTheme), request.MatchNo, (request.OverviewLayout ?? OverviewLayout.TwoToOne).ToModel());
             return ConvertDevice(updatedDevice);
         }
 
@@ -215,6 +215,11 @@ namespace Fawkes.Api.Controllers
             /// Specifies the match number to display on the device. This property is only relevant when DisplayType is set to Match. If DisplayType is set to Match, this property must be provided and must be a positive integer.
             /// </summary>
             public int? MatchNo { get; set; }
+
+            /// <summary>
+            /// Specifies how an Overview display splits the screen between the league table and the matches: TwoToOne, OneToOne or OneToTwo. Only relevant when DisplayType is set to Overview. When omitted in an update, TwoToOne is used. Always set in responses.
+            /// </summary>
+            public OverviewLayout? OverviewLayout { get; set; }
         }
 
 

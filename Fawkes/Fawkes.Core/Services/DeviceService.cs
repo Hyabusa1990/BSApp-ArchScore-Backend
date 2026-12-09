@@ -16,7 +16,7 @@ namespace Fawkes.Core.Services
         Task<Device> RegisterNewDeviceAsync();
         Task<Device> AssignDeviceToFixtureAsync(int fixtureId, string deviceCode, string userName);
         Task RemoveDeviceFromFixtureAsync(int fixtureId, int deviceId, string userName);
-        Task<Device> UpdateDeviceAsync(int fixtureId, int deviceId, string userName, DisplayType displayType, DisplayTheme displayTheme, int? matchNo);
+        Task<Device> UpdateDeviceAsync(int fixtureId, int deviceId, string userName, DisplayType displayType, DisplayTheme displayTheme, int? matchNo, OverviewLayout overviewLayout = OverviewLayout.TwoToOne);
     }
 
 
@@ -114,7 +114,7 @@ namespace Fawkes.Core.Services
             logger.LogInformation("User {UserName} removed device {DeviceId} from fixture {FixtureId}", userName, deviceId, fixtureId);
         }
 
-        public async Task<Device> UpdateDeviceAsync(int fixtureId, int deviceId, string userName, DisplayType displayType, DisplayTheme displayTheme, int? matchNo)
+        public async Task<Device> UpdateDeviceAsync(int fixtureId, int deviceId, string userName, DisplayType displayType, DisplayTheme displayTheme, int? matchNo, OverviewLayout overviewLayout = OverviewLayout.TwoToOne)
         {
             await fawkesDataStore.EnsureWriteAccessAsync(fixtureId, userName);
 
@@ -144,10 +144,11 @@ namespace Fawkes.Core.Services
             device.DisplayType = displayType;
             device.DisplayTheme = displayTheme;
             device.MatchNo = matchNo;
+            device.OverviewLayout = overviewLayout;
 
 
             await fawkesDataStore.UpdateDeviceAsync(device);
-            logger.LogInformation("User {UserName} set device {DeviceId} of fixture {FixtureId} to {DisplayType}/{DisplayTheme}, match {MatchNo}", userName, deviceId, fixtureId, displayType, displayTheme, matchNo);
+            logger.LogInformation("User {UserName} set device {DeviceId} of fixture {FixtureId} to {DisplayType}/{DisplayTheme}, match {MatchNo}, overview layout {OverviewLayout}", userName, deviceId, fixtureId, displayType, displayTheme, matchNo, overviewLayout);
 
             return device;
         }

@@ -9,6 +9,8 @@
 
         public IEnumerable<OverviewMatch> Matches { get; set; } = [];
 
+        public OverviewLayout Layout { get; set; } = OverviewLayout.TwoToOne;
+
         public class OverviewMatch
         {
             public int MatchNo { get; set; }

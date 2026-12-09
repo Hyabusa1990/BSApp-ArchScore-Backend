@@ -8,6 +8,7 @@
         public DisplayType DisplayType { get; set; }
         public DisplayTheme DisplayTheme { get; set; }
         public int? MatchNo { get; set; } = null;
+        public OverviewLayout OverviewLayout { get; set; } = OverviewLayout.TwoToOne;
     }
 
 
